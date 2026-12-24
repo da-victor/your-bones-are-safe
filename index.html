@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Our mailbox</title>
+    <style>
+      body {
+        margin: 0;
+        background: #2f4a6d;
+        color: #1d2433;
+        font: 18px/1.6 Georgia, serif;
+      }
+      main {
+        max-width: 34rem;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+      }
+      section,
+      article {
+        background: #fdfdfb;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+      }
+      section {
+        border: 8px solid transparent;
+        border-image: repeating-linear-gradient(
+            45deg,
+            #c23b32 0 12px,
+            #fdfdfb 12px 24px,
+            #2b59a8 24px 36px,
+            #fdfdfb 36px 48px
+          )
+          8;
+      }
+      h1 {
+        margin-top: 0;
+      }
+      input,
+      textarea,
+      button {
+        box-sizing: border-box;
+        width: 100%;
+        font: inherit;
+        padding: 0.6rem;
+        margin-top: 0.5rem;
+      }
+      button {
+        background: #c23b32;
+        color: #fff;
+        border: 0;
+        cursor: pointer;
+      }
+      p.body {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        margin: 0;
+      }
+      small {
+        color: #5b6477;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section id="login">
+        <h1>Our mailbox</h1>
+        <p id="clue">Finish the line: “YOUR FIRST HALF OF THE LYRIC …”</p>
+        <input id="answer" type="password" placeholder="The rest of the line" />
+        <button id="open">Open mailbox</button>
+        <p id="loginMsg" role="status"></p>
+      </section>
+
+      <div id="box" hidden>
+        <section>
+          <textarea
+            id="letter"
+            rows="7"
+            maxlength="10000"
+            placeholder="Write your letter"
+          ></textarea>
+          <button id="send">Send letter</button>
+          <p id="sendMsg" role="status"></p>
+        </section>
+        <div id="letters"></div>
+        <button id="out">Close mailbox</button>
+      </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+      // ---- Fill these in ----
+      const URL_ = "https://lrqbymgneqyrbjojnvin.supabase.co";
+      const KEY = "sb_publishable_cmtsSXpSNS0z31JjMuE-eA_PeKxG9xP"; // publishable key only, never the secret key
+      const HER = "her@mailbox.example";
+      const ME = "me@mailbox.example";
+      // -----------------------
+
+      const db = supabase.createClient(URL_, KEY);
+      const $ = (id) => document.getElementById(id);
+      const isMe = location.hash === "#me";
+      if (isMe) {
+        $("clue").textContent = "My bones are safe";
+        $("answer").placeholder = "Password";
+      }
+
+      // Her answer ignores capitals, spaces and punctuation
+      const clean = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+      async function login() {
+        const raw = $("answer").value;
+        const { error } = await db.auth.signInWithPassword({
+          email: isMe ? ME : HER,
+          password: isMe ? raw : clean(raw),
+        });
+        if (error)
+          $("loginMsg").textContent = "That didn’t open it. Try again.";
+        else show();
+      }
+
+      async function show() {
+        const {
+          data: { user },
+        } = await db.auth.getUser();
+        if (!user) return;
+        $("login").hidden = true;
+        $("box").hidden = false;
+        const { data, error } = await db
+          .from("letters")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (error) {
+          $("letters").textContent =
+            "Letters couldn’t load. Refresh to try again.";
+          return;
+        }
+        $("letters").replaceChildren(
+          ...data.map((l) => {
+            const card = document.createElement("article");
+            const who = document.createElement("small");
+            const body = document.createElement("p");
+            who.textContent =
+              (l.sender === user.id ? "From you, " : "For you, ") +
+              new Date(l.created_at).toLocaleString();
+            body.className = "body";
+            body.textContent = l.body;
+            card.append(who, body);
+            return card;
+          })
+        );
+      }
+
+      async function send() {
+        const body = $("letter").value.trim();
+        if (!body) return;
+        $("send").disabled = true;
+        const { error } = await db.from("letters").insert({ body });
+        $("send").disabled = false;
+        $("sendMsg").textContent = error
+          ? "Not sent. Your text is still here, so try again."
+          : "Letter sent.";
+        if (!error) {
+          $("letter").value = "";
+          show();
+        }
+      }
+
+      $("open").onclick = login;
+      $("answer").onkeydown = (e) => {
+        if (e.key === "Enter") login();
+      };
+      $("send").onclick = send;
+      $("out").onclick = async () => {
+        await db.auth.signOut();
+        location.reload();
+      };
+      show();
+    </script>
+  </body>
+</html>
