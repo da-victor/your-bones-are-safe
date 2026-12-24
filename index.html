@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -9,7 +9,9 @@
         margin: 0;
         background: #2f4a6d;
         color: #1d2433;
-        font: 18px/1.6 Georgia, serif;
+        font:
+          18px/1.6 Georgia,
+          serif;
       }
       main {
         max-width: 34rem;
@@ -65,8 +67,8 @@
     <main>
       <section id="login">
         <h1>Our mailbox</h1>
-        <p id="clue">Finish the line: “YOUR FIRST HALF OF THE LYRIC …”</p>
-        <input id="answer" type="password" placeholder="The rest of the line" />
+        <p id="clue">Finish the line: “MY BONES ARE SAFE ...”</p>
+        <input id="answer" type="password" placeholder="The next line" />
         <button id="open">Open mailbox</button>
         <p id="loginMsg" role="status"></p>
       </section>
@@ -92,15 +94,15 @@
       // ---- Fill these in ----
       const URL_ = "https://lrqbymgneqyrbjojnvin.supabase.co";
       const KEY = "sb_publishable_cmtsSXpSNS0z31JjMuE-eA_PeKxG9xP"; // publishable key only, never the secret key
-      const HER = "her@mailbox.example";
-      const ME = "me@mailbox.example";
+      const HER = "zireal@home.com";
+      const ME = "vic@home.com";
       // -----------------------
 
       const db = supabase.createClient(URL_, KEY);
       const $ = (id) => document.getElementById(id);
       const isMe = location.hash === "#me";
       if (isMe) {
-        $("clue").textContent = "My bones are safe";
+        $("clue").textContent = "Knowing it belongs to you...";
         $("answer").placeholder = "Password";
       }
 
@@ -146,7 +148,7 @@
             body.textContent = l.body;
             card.append(who, body);
             return card;
-          })
+          }),
         );
       }
 
